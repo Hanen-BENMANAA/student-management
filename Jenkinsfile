@@ -2,8 +2,8 @@ pipeline {
     agent any
 
     tools {
-        jdk 'JAVA_HOME'
-        maven '2_HOME'
+        jdk 'JDK17'
+        maven 'M2_HOME'
     }
 
     triggers {
@@ -18,22 +18,20 @@ pipeline {
     stages {
         stage('Commit') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/Hanen-BENMANAA/student-management.git'
-
-                sh 'git log -1 --pretty=format:"Commit: %h%nAuteur: %an%nMessage: %s"'
+                checkout scm
+                bat 'git log -1 --pretty=format:"Commit: %%h%%nAuteur: %%an%%nMessage: %%s"'
             }
         }
 
         stage('Build') {
             steps {
-                sh 'mvn clean package -DskipTests'
+                bat 'mvn clean package -DskipTests'
             }
         }
 
         stage('Test unitaire') {
             steps {
-                sh 'mvn test'
+                bat 'mvn test'
             }
             post {
                 always {
@@ -44,7 +42,7 @@ pipeline {
 
         stage('Docker Build') {
             steps {
-                sh 'docker build -t $IMAGE_NAME:$IMAGE_TAG -t $IMAGE_NAME:latest .'
+                bat 'docker build -t %IMAGE_NAME%:%IMAGE_TAG% -t %IMAGE_NAME%:latest .'
             }
         }
 
@@ -52,9 +50,9 @@ pipeline {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-credentials',
                                   usernameVariable: 'DH_USER', passwordVariable: 'DH_TOKEN')]) {
-                    sh 'echo "$DH_TOKEN" | docker login -u "$DH_USER" --password-stdin'
-                    sh 'docker push $IMAGE_NAME:$IMAGE_TAG'
-                    sh 'docker push $IMAGE_NAME:latest'
+                    bat 'echo %DH_TOKEN%| docker login -u %DH_USER% --password-stdin'
+                    bat 'docker push %IMAGE_NAME%:%IMAGE_TAG%'
+                    bat 'docker push %IMAGE_NAME%:latest'
                 }
             }
         }
@@ -62,11 +60,10 @@ pipeline {
 
     post {
         always {
-            sh 'docker logout || true'
+            bat 'docker logout || exit 0'
         }
         success {
-            archiveArtifacts artifacts: 'target/*.jar',
-                             fingerprint: true
+            archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
             echo 'Pipeline terminé avec succès.'
         }
         failure {
