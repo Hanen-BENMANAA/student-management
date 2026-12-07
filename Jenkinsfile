@@ -41,7 +41,12 @@ pipeline {
     }
     stage('Déploiement') {
       when { expression { env.BRANCHE == 'main' } }
-      steps { bat 'docker compose pull app'; bat 'docker compose up -d' }
+      steps {
+        withEnv(['DOCKERHUB_USER=hanen66']) {
+          bat '"C:\Users\DELL\AppData\Local\Programs\DockerDesktop\resources\cli-plugins\docker-compose.exe" pull app'
+          bat '"C:\Users\DELL\AppData\Local\Programs\DockerDesktop\resources\cli-plugins\docker-compose.exe" up -d'
+        }
+      }
     }
   }
   post {
