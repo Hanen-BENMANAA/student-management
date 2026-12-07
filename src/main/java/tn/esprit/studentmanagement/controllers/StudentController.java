@@ -29,6 +29,9 @@ IStudentService studentService;
         return studentService.saveStudent(student);
     }
 
+    @GetMapping("/getStudentByEmail/{email}")
+    public Student getStudentByEmail(@PathVariable String email) { return studentService.getStudentByEmail(email); }
+
     @DeleteMapping("/deleteStudent/{id}")
     public void deleteStudent(@PathVariable Long id) { studentService.deleteStudent(id); }
 }
