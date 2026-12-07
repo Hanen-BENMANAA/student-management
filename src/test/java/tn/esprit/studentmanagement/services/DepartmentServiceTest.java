@@ -84,4 +84,12 @@ class DepartmentServiceTest {
 
         verify(departmentRepository, times(1)).deleteById(1L);
     }
+
+    @Test
+    void countDepartments_retourneLeNombre() {
+        when(departmentRepository.count()).thenReturn(3L);
+
+        assertEquals(3L, departmentService.countDepartments());
+        verify(departmentRepository).count();
+    }
 }

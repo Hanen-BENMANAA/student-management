@@ -30,6 +30,9 @@ public class DepartmentController {
         return departmentService.saveDepartment(department);
     }
 
+    @GetMapping("/count")
+    public long countDepartments() { return departmentService.countDepartments(); }
+
     @DeleteMapping("/deleteDepartment/{id}")
     public void deleteDepartment(@PathVariable Long id) {
       departmentService.deleteDepartment(id); }
