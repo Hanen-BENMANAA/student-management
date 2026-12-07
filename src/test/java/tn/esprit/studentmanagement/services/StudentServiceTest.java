@@ -83,4 +83,14 @@ class StudentServiceTest {
 
         verify(studentRepository, times(1)).deleteById(1L);
     }
+
+    @Test
+    void getStudentByEmail_existant_retourneLEtudiant() {
+        when(studentRepository.findByEmail("amira.bensalah@esprit.tn")).thenReturn(Optional.of(student));
+
+        Student result = studentService.getStudentByEmail("amira.bensalah@esprit.tn");
+
+        assertEquals("Amira", result.getFirstName());
+        verify(studentRepository).findByEmail("amira.bensalah@esprit.tn");
+    }
 }
