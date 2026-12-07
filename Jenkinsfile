@@ -43,8 +43,8 @@ pipeline {
       when { expression { env.BRANCHE == 'main' } }
       steps {
         withEnv(['DOCKERHUB_USER=hanen66']) {
-          bat '"C:\Users\DELL\AppData\Local\Programs\DockerDesktop\resources\cli-plugins\docker-compose.exe" pull app'
-          bat '"C:\Users\DELL\AppData\Local\Programs\DockerDesktop\resources\cli-plugins\docker-compose.exe" up -d'
+          bat '"C:/Users/DELL/AppData/Local/Programs/DockerDesktop/resources/cli-plugins/docker-compose.exe" pull app'
+          bat '"C:/Users/DELL/AppData/Local/Programs/DockerDesktop/resources/cli-plugins/docker-compose.exe" up -d'
         }
       }
     }
