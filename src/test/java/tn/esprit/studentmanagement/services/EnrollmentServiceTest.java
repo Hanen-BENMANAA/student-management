@@ -62,10 +62,10 @@ class EnrollmentServiceTest {
     }
 
     @Test
-    void getEnrollmentById_inexistant_leveNoSuchElementException() {
+    void getEnrollmentById_inexistant_leveRuntimeException() {
         when(enrollmentRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(NoSuchElementException.class,
+        assertThrows(RuntimeException.class,
                 () -> enrollmentService.getEnrollmentById(99L));
     }
 

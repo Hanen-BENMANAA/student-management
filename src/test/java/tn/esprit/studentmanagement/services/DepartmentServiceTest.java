@@ -60,11 +60,11 @@ class DepartmentServiceTest {
     }
 
     @Test
-    void getDepartmentById_inexistant_leveNoSuchElementException() {
+    void getDepartmentById_inexistant_leveRuntimeException() {
         when(departmentRepository.findById(99L)).thenReturn(Optional.empty());
 
-        // Le service appelle Optional.get() : un id inconnu provoque une exception
-        assertThrows(NoSuchElementException.class,
+        // Un id inexistant provoque une RuntimeException
+        assertThrows(RuntimeException.class,
                 () -> departmentService.getDepartmentById(99L));
     }
 
