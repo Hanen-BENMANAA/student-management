@@ -31,6 +31,27 @@ pipeline {
                 bat 'git log -1 --pretty=format:"%%h - %%an : %%s"'
             }
         }
+        stage('Version') {
+            steps {
+                script {
+                    def pomVersion = bat(
+                        returnStdout: true,
+                        script: '@echo off\r\nmvn -q help:evaluate -Dexpression=project.version -DforceStdout'
+                    ).trim()
+
+                    if (env.BRANCHE == 'main') {
+                        env.VERSION = pomVersion.replace('-SNAPSHOT', '') +
+                                      '.' + env.BUILD_NUMBER
+
+                        bat "mvn -B -q versions:set -DnewVersion=${env.VERSION} -DgenerateBackupPoms=false"
+                    } else {
+                        env.VERSION = pomVersion
+                    }
+                }
+
+                echo "Version du livrable : ${VERSION}"
+            }
+        }
 
         stage('Build') {
             steps {
@@ -58,6 +79,19 @@ pipeline {
             steps {
                 withSonarQubeEnv('sonarqube') {
                     bat 'mvn -B sonar:sonar'
+                }
+            }
+        }
+        stage('Nexus') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'nexus',
+                        usernameVariable: 'NEXUS_USER',
+                        passwordVariable: 'NEXUS_PASS'
+                    )
+                ]) {
+                    bat 'mvn -B deploy -DskipTests -s settings-nexus.xml'
                 }
             }
         }
@@ -106,9 +140,9 @@ pipeline {
             }
         }
     }
-
     post {
         success {
+            echo "Succès : version ${VERSION} sur Nexus, image ${IMAGE}:${TAG} sur Docker Hub."
             archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
         }
 
@@ -118,4 +152,3 @@ pipeline {
         }
     }
 }
-
