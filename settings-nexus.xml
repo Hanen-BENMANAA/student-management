@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Utilisé par Jenkins avec "mvn -s settings-nexus.xml".
+     Aucun secret : NEXUS_USER / NEXUS_PASS sont injectées par withCredentials. -->
+<settings xmlns="http://maven.apache.org/SETTINGS/1.2.0">
+  <servers>
+    <server>
+      <id>deploymentRepo</id>
+      <username>${env.NEXUS_USER}</username>
+      <password>${env.NEXUS_PASS}</password>
+    </server>
+  </servers>
+  <mirrors>
+    <mirror>
+      <id>nexus-public</id>
+      <mirrorOf>central</mirrorOf>
+      <url>http://192.168.33.10:8081/repository/maven-public/</url>
+    </mirror>
+  </mirrors>
+</settings>

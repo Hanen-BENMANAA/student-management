@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -10,6 +9,7 @@ pipeline {
     environment {
         DOCKERHUB_USER = 'hanen66'
         IMAGE = "${DOCKERHUB_USER}/student-management"
+        K8S_NS = '5cc1-g1'
     }
 
     triggers {
@@ -29,6 +29,22 @@ pipeline {
                 }
 
                 bat 'git log -1 --pretty=format:"%%h - %%an : %%s"'
+            }
+        }
+
+        stage('Version') {
+            steps {
+                script {
+                    def pomVersion = bat(returnStdout: true,
+                        script: '@mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout').trim()
+                    if (env.BRANCHE == 'main') {
+                        env.VERSION = pomVersion.replace('-SNAPSHOT', '') + '.' + env.BUILD_NUMBER
+                        bat "mvn -B -q versions:set -DnewVersion=${env.VERSION} -DgenerateBackupPoms=false"
+                    } else {
+                        env.VERSION = pomVersion
+                    }
+                }
+                echo "Version du livrable : ${env.VERSION}"
             }
         }
 
@@ -58,6 +74,16 @@ pipeline {
             steps {
                 withSonarQubeEnv('sonarqube') {
                     bat 'mvn -B sonar:sonar'
+                }
+            }
+        }
+
+        stage('Nexus') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'nexus',
+                        usernameVariable: 'NEXUS_USER',
+                        passwordVariable: 'NEXUS_PASS')]) {
+                    bat 'mvn -B deploy -DskipTests -s settings-nexus.xml'
                 }
             }
         }
@@ -92,16 +118,20 @@ pipeline {
             }
         }
 
-        stage('Déploiement') {
+        stage('Déploiement Kubernetes') {
             when {
                 expression {
                     env.BRANCHE == 'main'
                 }
             }
             steps {
-                withEnv(['DOCKERHUB_USER=hanen66']) {
-                    bat '"C:/Users/DELL/AppData/Local/Programs/DockerDesktop/resources/cli-plugins/docker-compose.exe" pull app'
-                    bat '"C:/Users/DELL/AppData/Local/Programs/DockerDesktop/resources/cli-plugins/docker-compose.exe" up -d'
+                withEnv(['KUBECONFIG=C:\\Users\\DELL\\.kube\\config']) {
+                    bat "kubectl apply -n ${K8S_NS} -f k8s/mysql-secret.yaml -f k8s/app-configmap.yaml -f k8s/mysql.yaml"
+                    powershell """
+                        (Get-Content k8s/app.yaml) -replace 'image: .*student-management:.*', 'image: ${IMAGE}:${TAG}' | kubectl apply -n ${K8S_NS} -f -
+                    """
+                    bat "kubectl rollout status deployment/student-app -n ${K8S_NS} --timeout=240s"
+                    bat "kubectl get pods -l app=student-app -n ${K8S_NS} -o wide"
                 }
             }
         }
@@ -109,6 +139,7 @@ pipeline {
 
     post {
         success {
+            echo "Succès : version ${env.VERSION} sur Nexus, image ${IMAGE}:${TAG} sur Docker Hub."
             archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
         }
 
@@ -118,4 +149,3 @@ pipeline {
         }
     }
 }
-
