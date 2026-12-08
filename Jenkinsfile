@@ -1,4 +1,4 @@
-
+﻿
 pipeline {
     agent any
 
@@ -144,7 +144,7 @@ pipeline {
             }
         }
 
-        stage('Déploiement Kubernetes') {
+        stage('DÃ©ploiement Kubernetes') {
             when {
                 expression {
                     env.BRANCHE == 'main'
@@ -156,7 +156,7 @@ pipeline {
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
                     -p 2222 ^
                     -o BatchMode=yes ^
-                    vagrant@127.0.0.1 "cd ~/student-management && kubectl apply -n ${K8S_NS} -f k8s/mysql-secret.yaml -f k8s/app-configmap.yaml -f k8s/mysql.yaml && kubectl apply -n ${K8S_NS} -f k8s/app.yaml && kubectl set image -n ${K8S_NS} deployment/student-app app=${IMAGE}:${TAG} && kubectl rollout status -n ${K8S_NS} deployment/student-app --timeout=180s && kubectl get pods -n ${K8S_NS}"
+                    vagrant@127.0.0.1 "cd ~/student-management && kubectl apply -n ${K8S_NS} -f k8s/mysql-secret.yaml -f k8s/app-configmap.yaml -f k8s/mysql.yaml && kubectl apply -n ${K8S_NS} -f k8s/app.yaml && kubectl set image -n ${K8S_NS} deployment/student-app student-app=${IMAGE}:${TAG} && kubectl rollout status -n ${K8S_NS} deployment/student-app --timeout=180s && kubectl get pods -n ${K8S_NS}"
                 """
             }
         }
@@ -164,7 +164,7 @@ pipeline {
 
     post {
         success {
-            echo "Succès : version ${env.VERSION} sur Nexus, image ${IMAGE}:${TAG} sur Docker Hub."
+            echo "SuccÃ¨s : version ${env.VERSION} sur Nexus, image ${IMAGE}:${TAG} sur Docker Hub."
             archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
         }
 
@@ -174,3 +174,4 @@ pipeline {
         }
     }
 }
+
