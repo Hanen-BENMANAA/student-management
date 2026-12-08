@@ -35,15 +35,21 @@ pipeline {
         stage('Version') {
             steps {
                 script {
-                    def pomVersion = bat(returnStdout: true,
-                        script: '@mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout').trim()
+                    def pomVersion = bat(
+                        returnStdout: true,
+                        script: '@echo off\r\nmvn -q help:evaluate -Dexpression=project.version -DforceStdout'
+                    ).trim()
+
                     if (env.BRANCHE == 'main') {
-                        env.VERSION = pomVersion.replace('-SNAPSHOT', '') + '.' + env.BUILD_NUMBER
+                        env.VERSION = pomVersion.replace('-SNAPSHOT', '') +
+                                      '.' + env.BUILD_NUMBER
+
                         bat "mvn -B -q versions:set -DnewVersion=${env.VERSION} -DgenerateBackupPoms=false"
                     } else {
                         env.VERSION = pomVersion
                     }
                 }
+
                 echo "Version du livrable : ${env.VERSION}"
             }
         }
@@ -80,9 +86,13 @@ pipeline {
 
         stage('Nexus') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'nexus',
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'nexus',
                         usernameVariable: 'NEXUS_USER',
-                        passwordVariable: 'NEXUS_PASS')]) {
+                        passwordVariable: 'NEXUS_PASS'
+                    )
+                ]) {
                     bat 'mvn -B deploy -DskipTests -s settings-nexus.xml'
                 }
             }
@@ -127,9 +137,11 @@ pipeline {
             steps {
                 withEnv(['KUBECONFIG=C:\\Users\\DELL\\.kube\\config']) {
                     bat "kubectl apply -n ${K8S_NS} -f k8s/mysql-secret.yaml -f k8s/app-configmap.yaml -f k8s/mysql.yaml"
+
                     powershell """
                         (Get-Content k8s/app.yaml) -replace 'image: .*student-management:.*', 'image: ${IMAGE}:${TAG}' | kubectl apply -n ${K8S_NS} -f -
                     """
+
                     bat "kubectl rollout status deployment/student-app -n ${K8S_NS} --timeout=240s"
                     bat "kubectl get pods -l app=student-app -n ${K8S_NS} -o wide"
                 }

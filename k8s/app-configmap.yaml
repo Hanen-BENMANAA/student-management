@@ -1,3 +1,5 @@
+# ConfigMap : configuration non sensible, injectée en variables d'environnement.
+# "mysql" est le nom du Service MySQL : le DNS du cluster le résout.
 apiVersion: v1
 kind: ConfigMap
 metadata:

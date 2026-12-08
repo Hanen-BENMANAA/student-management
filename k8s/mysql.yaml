@@ -1,3 +1,4 @@
+# --- Stockage persistant : la base survit à la suppression du pod ---
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -8,6 +9,7 @@ spec:
     requests:
       storage: 1Gi
 ---
+# --- Déploiement MySQL : 1 réplica, stratégie Recreate (un seul écrivain) ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -58,6 +60,7 @@ spec:
           persistentVolumeClaim:
             claimName: mysql-pvc
 ---
+# --- Service interne (ClusterIP) : nom DNS "mysql" pour l'application ---
 apiVersion: v1
 kind: Service
 metadata:
