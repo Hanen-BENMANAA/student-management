@@ -8,6 +8,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import tn.esprit.studentmanagement.entities.Student;
 import tn.esprit.studentmanagement.repositories.StudentRepository;
+import tn.esprit.studentmanagement.metrics.StudentMetrics;
 
 import java.util.List;
 import java.util.Optional;
@@ -24,6 +25,9 @@ class StudentServiceTest {
 
     @Mock
     private StudentRepository studentRepository;
+
+    @Mock
+    private StudentMetrics studentMetrics;
 
     @InjectMocks
     private StudentService studentService;
@@ -75,6 +79,7 @@ class StudentServiceTest {
 
         assertEquals(1L, result.getIdStudent());
         verify(studentRepository).save(student);
+        verify(studentMetrics).studentCreated();
     }
 
     @Test

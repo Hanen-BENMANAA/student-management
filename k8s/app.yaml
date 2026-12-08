@@ -50,7 +50,7 @@ spec:
                   name: mysql-secret
                   key: MYSQL_ROOT_PASSWORD
 
-          # Laisser le temps à Spring Boot de démarrer
+          # Wait for Spring Boot to start
           startupProbe:
             httpGet:
               path: /student/v3/api-docs
@@ -58,17 +58,18 @@ spec:
             periodSeconds: 10
             failureThreshold: 30
 
-          # Vérifier si l'application est prête
+          # Check application readiness
           readinessProbe:
             httpGet:
-              path: /student/v3/api-docs
+              path: /student/actuator/health/readiness
               port: 8089
             initialDelaySeconds: 30
             periodSeconds: 10
 
-          # Vérifier si le conteneur fonctionne toujours
+          # Check container liveness
           livenessProbe:
-            tcpSocket:
+            httpGet:
+              path: /student/actuator/health/liveness
               port: 8089
             initialDelaySeconds: 60
             periodSeconds: 20
@@ -93,4 +94,5 @@ spec:
     - port: 8089
       targetPort: 8089
       nodePort: 30089
+
 
