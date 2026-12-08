@@ -1,4 +1,4 @@
-# --- Déploiement de l'application : 2 réplicas, mise à jour progressive ---
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -8,8 +8,8 @@ spec:
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 1          # au plus 1 pod en plus pendant la mise à jour
-      maxUnavailable: 0    # jamais moins de 2 pods prêts
+      maxSurge: 1
+      maxUnavailable: 0
   selector:
     matchLabels:
       app: student-app
@@ -18,47 +18,69 @@ spec:
       labels:
         app: student-app
     spec:
-      # Attend que MySQL réponde avant de lancer Spring Boot
+      # Attendre que MySQL soit disponible
       initContainers:
         - name: wait-for-mysql
           image: busybox:1.36
-          command: ["sh", "-c",
-                    "until nc -z mysql 3306; do echo 'MySQL indisponible'; sleep 3; done"]
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z mysql 3306; do
+                echo "Waiting for MySQL..."
+                sleep 5
+              done
+
       containers:
-        - name: app
-          image: hanen66/student-management:latest   # à adapter
+        - name: student-app
+          image: hanen66/student-management:latest
           imagePullPolicy: Always
+
           ports:
             - containerPort: 8089
+
           envFrom:
             - configMapRef:
                 name: app-config
+
           env:
             - name: SPRING_DATASOURCE_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: mysql-secret
                   key: MYSQL_ROOT_PASSWORD
-          # Prêt à recevoir du trafic ? (l'API OpenAPI de springdoc répond)
+
+          # Laisser le temps à Spring Boot de démarrer
+          startupProbe:
+            httpGet:
+              path: /student/v3/api-docs
+              port: 8089
+            periodSeconds: 10
+            failureThreshold: 30
+
+          # Vérifier si l'application est prête
           readinessProbe:
             httpGet:
               path: /student/v3/api-docs
               port: 8089
             initialDelaySeconds: 30
             periodSeconds: 10
-          # Toujours vivant ? sinon Kubernetes redémarre le conteneur
+
+          # Vérifier si le conteneur fonctionne toujours
           livenessProbe:
             tcpSocket:
               port: 8089
             initialDelaySeconds: 60
             periodSeconds: 20
+
           resources:
             requests:
               memory: "300Mi"
             limits:
               memory: "512Mi"
+
 ---
-# --- Service NodePort : port 30089 ouvert sur le nœud Minikube ---
+# Service NodePort
 apiVersion: v1
 kind: Service
 metadata:
@@ -71,3 +93,4 @@ spec:
     - port: 8089
       targetPort: 8089
       nodePort: 30089
+
