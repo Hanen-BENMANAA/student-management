@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -128,6 +129,21 @@ pipeline {
             }
         }
 
+        stage('Test SSH Ubuntu') {
+            when {
+                expression { env.BRANCHE == 'main' }
+            }
+            steps {
+                bat '''
+                    "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
+                    -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
+                    -p 2222 ^
+                    -o BatchMode=yes ^
+                    vagrant@127.0.0.1 "whoami"
+                '''
+            }
+        }
+
         stage('Déploiement Kubernetes') {
             when {
                 expression {
@@ -135,16 +151,13 @@ pipeline {
                 }
             }
             steps {
-                withEnv(['KUBECONFIG=C:\\Users\\DELL\\.kube\\config']) {
-                    bat "kubectl apply -n ${K8S_NS} -f k8s/mysql-secret.yaml -f k8s/app-configmap.yaml -f k8s/mysql.yaml"
-
-                    powershell """
-                        (Get-Content k8s/app.yaml) -replace 'image: .*student-management:.*', 'image: ${IMAGE}:${TAG}' | kubectl apply -n ${K8S_NS} -f -
-                    """
-
-                    bat "kubectl rollout status deployment/student-app -n ${K8S_NS} --timeout=240s"
-                    bat "kubectl get pods -l app=student-app -n ${K8S_NS} -o wide"
-                }
+                bat """
+                    "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
+                    -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
+                    -p 2222 ^
+                    -o BatchMode=yes ^
+                    vagrant@127.0.0.1 "cd ~/student-management && kubectl apply -n ${K8S_NS} -f k8s/mysql-secret.yaml -f k8s/app-configmap.yaml -f k8s/mysql.yaml && kubectl apply -n ${K8S_NS} -f k8s/app.yaml && kubectl set image -n ${K8S_NS} deployment/student-app app=${IMAGE}:${TAG} && kubectl rollout status -n ${K8S_NS} deployment/student-app --timeout=180s && kubectl get pods -n ${K8S_NS}"
+                """
             }
         }
     }
