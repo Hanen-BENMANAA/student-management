@@ -75,9 +75,10 @@ pipeline {
         // TP6 - Validation de la configuration de supervision
         stage('Supervision : config') {
             steps {
-                bat 'docker run --rm --entrypoint=promtool -v "%WORKSPACE%/monitoring:/etc/prometheus:ro" prom/prometheus:v2.53.0 check config /etc/prometheus/prometheus.yml'
+                bat 'docker -H "npipe:////./pipe/dockerDesktopLinuxEngine" run --rm --entrypoint=promtool -v "%WORKSPACE%/monitoring:/etc/prometheus:ro" prom/prometheus:v2.53.0 check config /etc/prometheus/prometheus.yml
+'
 
-                bat 'docker run --rm --entrypoint=promtool -v "%WORKSPACE%/monitoring:/etc/prometheus:ro" prom/prometheus:v2.53.0 check rules /etc/prometheus/alert.rules.yml'
+                bat 'docker -H "npipe:////./pipe/dockerDesktopLinuxEngine" run --rm --entrypoint=promtool -v "%WORKSPACE%/monitoring:/etc/prometheus:ro" prom/prometheus:v2.53.0 check rules /etc/prometheus/alert.rules.yml'
             }
         }
 
