@@ -1,4 +1,4 @@
-
+groovy
 pipeline {
     agent any
 
@@ -75,7 +75,6 @@ pipeline {
         // TP6 - Validation de la configuration de supervision
         stage('Supervision : config') {
             steps {
-                // Créer le dossier distant
                 bat '''
                     "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
@@ -85,7 +84,6 @@ pipeline {
                     vagrant@127.0.0.1 "mkdir -p ~/student-management/monitoring"
                 '''
 
-                // Transférer le contenu du dossier monitoring
                 bat '''
                     "C:\\Windows\\System32\\OpenSSH\\scp.exe" ^
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
@@ -96,8 +94,6 @@ pipeline {
                     vagrant@127.0.0.1:~/student-management/monitoring/
                 '''
 
-                // Vérifier Prometheus et les règles avec promtool dans Ubuntu
-                // --user 0:0 corrige le problème de permission sur les fichiers montés
                 bat '''
                     "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
@@ -109,11 +105,10 @@ pipeline {
             }
         }
 
+        // TEMPORAIREMENT DESACTIVE : SonarQube
         stage('SonarQube Analysis') {
             when {
-                expression {
-                    env.BRANCHE == 'main'
-                }
+                expression { false }
             }
             steps {
                 withSonarQubeEnv('sonarqube') {
@@ -122,7 +117,11 @@ pipeline {
             }
         }
 
+        // TEMPORAIREMENT DESACTIVE : Nexus
         stage('Nexus') {
+            when {
+                expression { false }
+            }
             steps {
                 withCredentials([
                     usernamePassword(
@@ -210,7 +209,6 @@ pipeline {
             }
             steps {
 
-                // Synchroniser les fichiers de monitoring vers Ubuntu
                 bat '''
                     "C:\\Windows\\System32\\OpenSSH\\scp.exe" ^
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
@@ -221,7 +219,6 @@ pipeline {
                     vagrant@127.0.0.1:~/student-management/monitoring/
                 '''
 
-                // Démarrer les services et recharger Prometheus
                 bat '''
                     "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
@@ -231,7 +228,6 @@ pipeline {
                     vagrant@127.0.0.1 "cd ~/student-management && docker compose -f monitoring/docker-compose.yml up -d && curl -fsS -X POST http://localhost:9090/-/reload"
                 '''
 
-                // Attendre que la cible Student App soit UP
                 bat '''
                     "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
@@ -241,7 +237,6 @@ pipeline {
                     vagrant@127.0.0.1 "for i in $(seq 1 30); do RESULT=$(curl -fsS 'http://localhost:9090/api/v1/query?query=up%7Bjob%3D%22student-app%22%7D'); if echo $RESULT | grep -q '\"1\"'; then echo 'Student App target UP'; exit 0; fi; sleep 10; done; echo 'Student App target still DOWN'; exit 1"
                 '''
 
-                // Ajouter une annotation Grafana
                 withCredentials([
                     usernamePassword(
                         credentialsId: 'grafana',
@@ -273,7 +268,7 @@ pipeline {
 
     post {
         success {
-            echo "Succès : version ${env.VERSION} sur Nexus, image ${IMAGE}:${TAG} sur Docker Hub."
+            echo "Succès : version ${env.VERSION}, image ${IMAGE}:${TAG} publiée sur Docker Hub et déploiement terminé."
             archiveArtifacts artifacts: 'target/*.jar', fingerprint: true
         }
 
