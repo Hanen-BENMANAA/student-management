@@ -75,24 +75,36 @@ pipeline {
         // TP6 - Validation de la configuration de supervision
         stage('Supervision : config') {
             steps {
-                // Transférer les fichiers de supervision vers Ubuntu
-                bat '''
-                    "C:\\Windows\\System32\\OpenSSH\\scp.exe" ^
-                    -r ^
-                    -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
-                    -P 2222 ^
-                    -o BatchMode=yes ^
-                    -o StrictHostKeyChecking=no ^
-                    monitoring vagrant@127.0.0.1:~/student-management/
-                '''
-
-                // Vérifier Prometheus et les règles avec promtool dans Ubuntu
+                // Créer le dossier distant
                 bat '''
                     "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
                     -p 2222 ^
                     -o BatchMode=yes ^
-                    vagrant@127.0.0.1 "cd ~/student-management && docker run --rm --entrypoint=promtool -v /home/vagrant/student-management/monitoring:/etc/prometheus:ro prom/prometheus:v2.53.0 check config /etc/prometheus/prometheus.yml && docker run --rm --entrypoint=promtool -v /home/vagrant/student-management/monitoring:/etc/prometheus:ro prom/prometheus:v2.53.0 check rules /etc/prometheus/alert.rules.yml"
+                    -o StrictHostKeyChecking=no ^
+                    vagrant@127.0.0.1 "mkdir -p ~/student-management/monitoring"
+                '''
+
+                // Transférer le contenu du dossier monitoring
+                bat '''
+                    "C:\\Windows\\System32\\OpenSSH\\scp.exe" ^
+                    -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
+                    -P 2222 ^
+                    -o BatchMode=yes ^
+                    -o StrictHostKeyChecking=no ^
+                    -r "%WORKSPACE%\\monitoring\\*" ^
+                    vagrant@127.0.0.1:~/student-management/monitoring/
+                '''
+
+                // Vérifier Prometheus et les règles avec promtool dans Ubuntu
+                // --user 0:0 corrige le problème de permission sur les fichiers montés
+                bat '''
+                    "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
+                    -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
+                    -p 2222 ^
+                    -o BatchMode=yes ^
+                    -o StrictHostKeyChecking=no ^
+                    vagrant@127.0.0.1 "cd ~/student-management && docker run --rm --user 0:0 --entrypoint=promtool -v /home/vagrant/student-management/monitoring:/etc/prometheus:ro prom/prometheus:v2.53.0 check config /etc/prometheus/prometheus.yml && docker run --rm --user 0:0 --entrypoint=promtool -v /home/vagrant/student-management/monitoring:/etc/prometheus:ro prom/prometheus:v2.53.0 check rules /etc/prometheus/alert.rules.yml"
                 '''
             }
         }
@@ -165,6 +177,7 @@ pipeline {
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
                     -p 2222 ^
                     -o BatchMode=yes ^
+                    -o StrictHostKeyChecking=no ^
                     vagrant@127.0.0.1 "whoami"
                 '''
             }
@@ -182,6 +195,7 @@ pipeline {
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
                     -p 2222 ^
                     -o BatchMode=yes ^
+                    -o StrictHostKeyChecking=no ^
                     vagrant@127.0.0.1 "cd ~/student-management && kubectl apply -n ${K8S_NS} -f k8s/mysql-secret.yaml -f k8s/app-configmap.yaml -f k8s/mysql.yaml && kubectl apply -n ${K8S_NS} -f k8s/app.yaml && kubectl set image -n ${K8S_NS} deployment/student-app student-app=${IMAGE}:${TAG} && kubectl rollout status -n ${K8S_NS} deployment/student-app --timeout=300s && kubectl get pods -n ${K8S_NS}"
                 """
             }
@@ -199,12 +213,12 @@ pipeline {
                 // Synchroniser les fichiers de monitoring vers Ubuntu
                 bat '''
                     "C:\\Windows\\System32\\OpenSSH\\scp.exe" ^
-                    -r ^
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
                     -P 2222 ^
                     -o BatchMode=yes ^
                     -o StrictHostKeyChecking=no ^
-                    monitoring vagrant@127.0.0.1:~/student-management/
+                    -r "%WORKSPACE%\\monitoring\\*" ^
+                    vagrant@127.0.0.1:~/student-management/monitoring/
                 '''
 
                 // Démarrer les services et recharger Prometheus
@@ -213,6 +227,7 @@ pipeline {
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
                     -p 2222 ^
                     -o BatchMode=yes ^
+                    -o StrictHostKeyChecking=no ^
                     vagrant@127.0.0.1 "cd ~/student-management && docker compose -f monitoring/docker-compose.yml up -d && curl -fsS -X POST http://localhost:9090/-/reload"
                 '''
 
@@ -222,6 +237,7 @@ pipeline {
                     -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
                     -p 2222 ^
                     -o BatchMode=yes ^
+                    -o StrictHostKeyChecking=no ^
                     vagrant@127.0.0.1 "for i in $(seq 1 30); do RESULT=$(curl -fsS 'http://localhost:9090/api/v1/query?query=up%7Bjob%3D%22student-app%22%7D'); if echo $RESULT | grep -q '\"1\"'; then echo 'Student App target UP'; exit 0; fi; sleep 10; done; echo 'Student App target still DOWN'; exit 1"
                 '''
 
@@ -246,6 +262,7 @@ pipeline {
                             -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
                             -p 2222 ^
                             -o BatchMode=yes ^
+                            -o StrictHostKeyChecking=no ^
                             vagrant@127.0.0.1 "echo ${encoded} | base64 -d | curl -fsS -u '%GRAFANA_USER%:%GRAFANA_PASS%' -H 'Content-Type: application/json' --data-binary @- http://localhost:3000/api/annotations"
                         """
                     }
