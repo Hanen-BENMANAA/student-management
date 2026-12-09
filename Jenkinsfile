@@ -75,9 +75,25 @@ pipeline {
         // TP6 - Validation de la configuration de supervision
         stage('Supervision : config') {
             steps {
-                bat 'docker -H "npipe:////./pipe/dockerDesktopLinuxEngine" run --rm --entrypoint=promtool -v "%WORKSPACE%/monitoring:/etc/prometheus:ro" prom/prometheus:v2.53.0 check config /etc/prometheus/prometheus.yml'
+                // Transférer les fichiers de supervision vers Ubuntu
+                bat '''
+                    "C:\\Windows\\System32\\OpenSSH\\scp.exe" ^
+                    -r ^
+                    -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
+                    -P 2222 ^
+                    -o BatchMode=yes ^
+                    -o StrictHostKeyChecking=no ^
+                    monitoring vagrant@127.0.0.1:~/student-management/
+                '''
 
-                bat 'docker -H "npipe:////./pipe/dockerDesktopLinuxEngine" run --rm --entrypoint=promtool -v "%WORKSPACE%/monitoring:/etc/prometheus:ro" prom/prometheus:v2.53.0 check rules /etc/prometheus/alert.rules.yml'
+                // Vérifier Prometheus et les règles avec promtool dans Ubuntu
+                bat '''
+                    "C:\\Windows\\System32\\OpenSSH\\ssh.exe" ^
+                    -i "C:\\Windows\\System32\\config\\systemprofile\\.ssh\\vagrant_key" ^
+                    -p 2222 ^
+                    -o BatchMode=yes ^
+                    vagrant@127.0.0.1 "cd ~/student-management && docker run --rm --entrypoint=promtool -v /home/vagrant/student-management/monitoring:/etc/prometheus:ro prom/prometheus:v2.53.0 check config /etc/prometheus/prometheus.yml && docker run --rm --entrypoint=promtool -v /home/vagrant/student-management/monitoring:/etc/prometheus:ro prom/prometheus:v2.53.0 check rules /etc/prometheus/alert.rules.yml"
+                '''
             }
         }
 
