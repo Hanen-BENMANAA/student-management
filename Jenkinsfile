@@ -75,8 +75,7 @@ pipeline {
         // TP6 - Validation de la configuration de supervision
         stage('Supervision : config') {
             steps {
-                bat 'docker -H "npipe:////./pipe/dockerDesktopLinuxEngine" run --rm --entrypoint=promtool -v "%WORKSPACE%/monitoring:/etc/prometheus:ro" prom/prometheus:v2.53.0 check config /etc/prometheus/prometheus.yml
-'
+                bat 'docker -H "npipe:////./pipe/dockerDesktopLinuxEngine" run --rm --entrypoint=promtool -v "%WORKSPACE%/monitoring:/etc/prometheus:ro" prom/prometheus:v2.53.0 check config /etc/prometheus/prometheus.yml'
 
                 bat 'docker -H "npipe:////./pipe/dockerDesktopLinuxEngine" run --rm --entrypoint=promtool -v "%WORKSPACE%/monitoring:/etc/prometheus:ro" prom/prometheus:v2.53.0 check rules /etc/prometheus/alert.rules.yml'
             }
@@ -111,7 +110,7 @@ pipeline {
 
         stage('Docker build') {
             steps {
-                bat "docker build -t ${IMAGE}:${TAG} ."
+                bat "docker -H \"npipe:////./pipe/dockerDesktopLinuxEngine\" build -t ${IMAGE}:${TAG} ."
             }
         }
 
@@ -124,17 +123,18 @@ pipeline {
                         passwordVariable: 'DH_PASS'
                     )
                 ]) {
-                    bat 'echo %DH_PASS%| docker login -u %DH_USER% --password-stdin'
-                    bat "docker push ${IMAGE}:${TAG}"
+                    bat 'echo %DH_PASS%| docker -H "npipe:////./pipe/dockerDesktopLinuxEngine" login -u %DH_USER% --password-stdin'
+
+                    bat "docker -H \"npipe:////./pipe/dockerDesktopLinuxEngine\" push ${IMAGE}:${TAG}"
 
                     script {
                         if (env.BRANCHE == 'main') {
-                            bat "docker tag ${IMAGE}:${TAG} ${IMAGE}:latest"
-                            bat "docker push ${IMAGE}:latest"
+                            bat "docker -H \"npipe:////./pipe/dockerDesktopLinuxEngine\" tag ${IMAGE}:${TAG} ${IMAGE}:latest"
+                            bat "docker -H \"npipe:////./pipe/dockerDesktopLinuxEngine\" push ${IMAGE}:latest"
                         }
                     }
 
-                    bat 'docker logout'
+                    bat 'docker -H "npipe:////./pipe/dockerDesktopLinuxEngine" logout'
                 }
             }
         }
@@ -246,7 +246,7 @@ pipeline {
 
         always {
             archiveArtifacts artifacts: 'target/site/jacoco/**', allowEmptyArchive: true
-            bat "docker image rm -f ${IMAGE}:${TAG} || exit 0"
+            bat "docker -H \"npipe:////./pipe/dockerDesktopLinuxEngine\" image rm -f ${IMAGE}:${TAG} || exit 0"
         }
     }
 }
