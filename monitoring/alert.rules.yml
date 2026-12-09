@@ -1,0 +1,42 @@
+groups:
+  - name: student-management
+    rules:
+      - alert: CibleInjoignable
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target {{ $labels.job }} is unreachable"
+
+      - alert: LatenceElevee
+        expr: sum(rate(http_server_requests_seconds_sum{job="student-app"}[5m])) / sum(rate(http_server_requests_seconds_count{job="student-app"}[5m])) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Average latency above 500 ms"
+
+      - alert: HeapJvmElevee
+        expr: sum(jvm_memory_used_bytes{job="student-app", area="heap"}) / sum(jvm_memory_max_bytes{job="student-app", area="heap"}) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JVM heap usage above 85 percent"
+
+      - alert: BuildJenkinsEnEchec
+        expr: default_jenkins_builds_last_build_result_ordinal > 1
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Last Jenkins build failed"
+
+      - alert: AucunePodPret
+        expr: sum(kube_pod_status_ready{namespace="5cc1-g1", condition="true"}) == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No ready pod in namespace 5cc1-g1"
